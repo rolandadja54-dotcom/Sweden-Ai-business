@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-receptionist för företag</title>
+<meta name="description" content="En AI-receptionist som svarar på svenska dygnet runt, tar emot meddelanden och bokar tider.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#040406; --panel:#0B0B10; --panel2:#15141E; --line:#2B2547; --ink:#F3F0FF; --muted:#A99FCF;
+  --purple:#7C3AED; --lav:#C4B5FD; --gold:#FFC21A; --gold-deep:#F59E0B; --on-purple:#fff; --grid:#32285A;
+  --deep:#241552; --focus:#FFD36B;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(900px 520px at 8% -8%,rgba(124,58,237,.38),transparent 60%),radial-gradient(760px 460px at 100% 10%,rgba(255,194,26,.13),transparent 60%),linear-gradient(180deg,#0A0A0F 0%,#040406 55%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,.logo,.big-number{font-family:Sora,Futura,"Century Gothic","Trebuchet MS",system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+/* shared box language: big boxes 24px, small boxes 14px, chips 10px */
+.box{border:1px solid transparent;border-radius:24px;padding:28px;
+  background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,0) 38%) padding-box,
+             linear-gradient(180deg,var(--panel2),var(--panel)) padding-box,
+             linear-gradient(145deg,rgba(139,92,246,.85),var(--line) 42%,rgba(255,194,26,.55)) border-box;
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 18px 40px -26px rgba(124,58,237,.7);
+  transition:transform .25s ease,box-shadow .25s ease}
+.box:hover{transform:translateY(-3px);box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 22px 46px -22px rgba(255,194,26,.55)}
+.console:hover,.hero-copy:hover,.formbox:hover{transform:none}
+.box.small{border-radius:14px;padding:18px 20px}
+
+/* nav */
+nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.logo{font-weight:800;font-size:1.2rem;letter-spacing:-.01em;text-decoration:none}
+.lang{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lang button{background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;padding:7px 13px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--purple);color:var(--on-purple);font-weight:700}
+
+.btn{position:relative;overflow:hidden;display:inline-block;padding:14px 26px;border-radius:12px;font:inherit;font-weight:700;letter-spacing:.01em;text-decoration:none;cursor:pointer;border:1.5px solid transparent;transition:transform .15s ease,box-shadow .25s ease,background .25s ease}
+.btn::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);transition:left .6s ease}
+.btn:hover::after{left:130%}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn-primary{color:#1A1200;background:linear-gradient(135deg,var(--gold-deep),var(--gold));box-shadow:0 10px 26px -8px rgba(255,194,26,.75),0 1px 0 rgba(255,255,255,.3) inset}
+.btn-primary:hover{box-shadow:0 14px 32px -8px rgba(255,194,26,.9),0 1px 0 rgba(255,255,255,.3) inset}
+.btn-ghost{color:var(--ink);background:rgba(124,58,237,.16);border-color:var(--purple);box-shadow:0 8px 22px -12px rgba(124,58,237,.9)}
+.btn-ghost:hover{background:var(--purple)}
+
+/* hero */
+.hero{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:6px 0 16px}
+.hero::before{content:"";position:absolute;inset:-20px -40px 0;z-index:-1;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:44px 44px;opacity:.45;-webkit-mask-image:radial-gradient(ellipse at 30% 30%,#000 10%,transparent 70%);mask-image:radial-gradient(ellipse at 30% 30%,#000 10%,transparent 70%)}
+.hero-copy{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:36px 32px}
+h1{font-size:clamp(2.2rem,4.8vw,3.5rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
+.hero-copy::before{content:"";position:absolute;left:0;top:0;width:100%;height:4px;background:linear-gradient(90deg,var(--gold),var(--purple))}
+.lead{color:var(--muted);font-size:1.1rem;margin:0 0 26px;max-width:30em}
+.cta-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.fine{margin:0;color:var(--muted);font-size:.9rem}
+
+/* call console (the memorable thing) */
+.console{padding:0;overflow:hidden;display:flex;flex-direction:column;min-height:520px}
+.c-top{border-radius:23px 23px 0 0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.c-status{display:flex;align-items:center;gap:10px;font-weight:700;font-size:.92rem}
+.pulse{width:10px;height:10px;border-radius:50%;background:var(--gold);flex:none}
+.console[data-state="ring"] .pulse{animation:blink 1s infinite}
+.console[data-state="live"] .pulse,.console[data-state="done"] .pulse{background:var(--lav)}
+@keyframes blink{50%{opacity:.25}}
+.replay{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;font:inherit;font-size:.8rem;padding:5px 10px;cursor:pointer}
+.replay:hover{color:var(--ink);border-color:var(--lav)}
+.c-stage{display:flex;align-items:center;gap:16px;padding:18px;border-bottom:1px solid var(--line);height:104px}
+.ico{position:relative;flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--gold);transition:background .4s}
+.console:not([data-state="ring"]) .ico{background:var(--purple)}
+.ico svg{width:26px;height:26px}
+.ico{color:#1A1200}
+.console:not([data-state="ring"]) .ico{color:#fff}
+.ico::before,.ico::after{content:"";position:absolute;inset:0;border-radius:16px;border:2px solid var(--gold);opacity:0}
+.console[data-state="ring"] .ico::before{animation:ripple 1.6s infinite}
+.console[data-state="ring"] .ico::after{animation:ripple 1.6s .5s infinite}
+@keyframes ripple{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+.wave{flex:1;display:flex;align-items:center;gap:3px;height:56px;opacity:.25;transition:opacity .4s}
+.wave i{display:block;width:4px;flex:1;max-width:6px;border-radius:3px;height:8px;transform-origin:center;background:linear-gradient(180deg,var(--gold),var(--purple))}
+.console[data-state="live"] .wave{opacity:1}
+.console[data-state="live"] .wave i{animation:bar var(--d,1s) ease-in-out infinite alternate;animation-delay:var(--o,0s)}
+@keyframes bar{from{height:6px}to{height:var(--h,40px)}}
+.c-chat{display:flex;flex-direction:column;gap:9px;padding:16px 18px;flex:1}
+.msg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:.9rem;line-height:1.4;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}
+.msg.show,.owner.show{opacity:1;transform:none}
+.msg small{display:block;font-size:.72rem;color:var(--muted);margin-bottom:2px}
+.in{background:var(--panel2);align-self:flex-start;border-bottom-left-radius:4px}
+.out{background:var(--deep);color:#F3F0FF;align-self:flex-end;border-bottom-right-radius:4px}
+.out small{color:#BFB3F2}
+.owner{margin:0 18px 18px;border:1px solid var(--lav);border-radius:12px;padding:11px 14px;font-size:.88rem;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s;background:var(--panel2)}
+.owner b{display:block}
+
+/* sections */
+section{padding:56px 0 0}
+h2{font-size:clamp(1.6rem,3.2vw,2.3rem);line-height:1.12;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+.sec-head{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end;margin-bottom:18px}
+.sec-head p{margin:0;color:var(--muted)}
+h2::before{content:"";display:block;width:34px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--purple));margin-bottom:12px}
+.demo h2::before,.promo h2::before,.formbox h2::before,.trades h2::before{width:34px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:0;padding:0}
+.steps li{position:relative}
+.badge{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--gold),var(--gold-deep));color:#1A1200;font-family:Sora,sans-serif;font-weight:800;margin-bottom:16px;box-shadow:0 8px 18px -8px rgba(255,194,26,.7)}
+.steps li:not(:last-child)::after{content:"";position:absolute;top:49px;left:76px;right:-16px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--purple),var(--gold));transform-origin:left;transform:scaleX(0);transition:transform .9s ease .3s}
+.steps.in-view li:not(:last-child)::after{transform:scaleX(1)}
+.steps li:nth-child(2)::after{transition-delay:1.1s}
+.steps h3{margin:0 0 6px;font-size:1.1rem}
+.steps p{margin:0;color:var(--muted);font-size:.95rem}
+
+/* bento features */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.bento .box{display:flex;flex-direction:column;gap:10px;padding:24px}
+.s4{grid-column:span 4}.s2{grid-column:span 2}.s3{grid-column:span 3}.s6{grid-column:span 6}
+.bento .ic{width:40px;height:40px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--lav)}
+.bento .ic svg{width:22px;height:22px}
+.bento h3{margin:0;font-size:1.05rem}
+.bento p{margin:0;color:var(--muted);font-size:.93rem}
+.bento .row{flex-direction:row;align-items:center;gap:16px}
+.bento .row h3{margin-bottom:2px}
+.bento .accent{background:var(--deep);border-color:var(--purple)}
+.bento .accent p{color:#C9BEF5}.bento .accent h3{color:#fff}
+.bento .accent .ic{background:linear-gradient(135deg,var(--gold-deep),var(--gold));border-color:transparent;color:#1A1200}
+.bento .box:hover .ic{color:var(--gold)}
+.bento .accent:hover .ic{color:#1A1200}
+
+/* trades */
+.trades{display:grid;grid-template-columns:1.2fr repeat(3,1fr);gap:16px}
+.trades .lead-box{grid-row:span 2;display:flex;flex-direction:column;justify-content:center}
+.trades .lead-box h2{margin:0}
+.trade{display:flex;align-items:center;font-weight:700;min-height:84px}
+
+/* demo */
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.demo .num{background:var(--deep);border-color:var(--purple);position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.demo .num::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(196,181,253,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(196,181,253,.14) 1px,transparent 1px);background-size:32px 32px}
+.demo .num>*{position:relative}
+.demo h2{color:#fff}.demo .num p{color:#C9BEF5;margin:0 0 16px}
+.play{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold-deep),var(--gold));box-shadow:0 12px 28px -8px rgba(255,194,26,.8);margin-top:6px}
+.play svg{width:24px;height:24px;margin-left:3px;fill:#1A1200}
+.video{aspect-ratio:16/10;border-radius:14px;background:var(--panel2);border:1px dashed var(--line);display:grid;place-items:center;text-align:center;color:var(--muted);overflow:hidden;padding:12px;width:100%}
+.video video{width:100%;height:100%;object-fit:cover}
+.demo .vbox{display:flex;align-items:center}
+
+/* offer, faq, form */
+.offer{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.offer .promo{border-color:var(--purple)}
+.offer .promo p{color:var(--muted);margin:0}
+.faq{display:grid;gap:10px}
+details{border:1px solid transparent;border-radius:14px;padding:14px 18px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 45%) padding-box,linear-gradient(180deg,var(--panel2),var(--panel)) padding-box,linear-gradient(145deg,rgba(139,92,246,.6),var(--line) 50%,rgba(255,194,26,.4)) border-box;transition:box-shadow .25s}
+details:hover{box-shadow:0 14px 30px -20px rgba(255,194,26,.6)}
+summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.3rem;line-height:1;color:var(--gold)}
+details[open]{background:linear-gradient(180deg,var(--panel2),var(--panel)) padding-box,linear-gradient(145deg,var(--purple),var(--gold)) border-box}
+details[open] summary::after{content:"\2212"}
+details p{margin:10px 0 0;color:var(--muted);font-size:.95rem}
+.formbox{display:grid;grid-template-columns:1fr 1.2fr;gap:28px}
+.formbox p.sub{color:var(--muted);margin:0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:grid;gap:5px;font-weight:600;font-size:.9rem}
+.full{grid-column:1/-1}
+input,select,textarea{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(124,58,237,.35)}
+.status{min-height:1.3em;margin:0;font-size:.9rem;color:var(--muted)}
+footer{padding:36px 0 44px;color:var(--muted);font-size:.9rem}
+
+@media (max-width:860px){
+  .hero,.demo,.offer,.formbox,.sec-head{grid-template-columns:1fr}
+  .hero-copy{padding:24px 12px 8px}
+  .steps{grid-template-columns:1fr}
+  .steps li::after{display:none}
+  .bento{grid-template-columns:1fr}
+  .s4,.s2,.s3,.s6{grid-column:auto}
+  .trades{grid-template-columns:1fr 1fr}
+  .trades .lead-box{grid-column:1/-1;grid-row:auto}
+  form{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *{animation:none!important;transition:none!important}
+  .msg,.owner{opacity:1!important;transform:none!important}
+  .steps li:not(:last-child)::after{transform:scaleX(1)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav aria-label="Huvudmeny">
+    <a class="logo brand" href="#top">Alltid Svar</a>
+    <div class="lang" role="group" aria-label="Språk / Language">
+      <button type="button" data-set-lang="sv" aria-pressed="true">SV</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="box hero-copy">
+      <h1 data-sv="Missa aldrig ett samtal igen." data-en="Never miss a call again.">Missa aldrig ett samtal igen.</h1>
+      <p class="lead" data-sv="Vår AI-receptionist svarar på svenska dygnet runt, tar emot meddelanden och bokar tider. Allt skickas direkt till dig." data-en="Our AI receptionist answers in Swedish around the clock, takes messages and books appointments. Everything is sent straight to you.">Vår AI-receptionist svarar på svenska dygnet runt, tar emot meddelanden och bokar tider. Allt skickas direkt till dig.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#demo" data-sv="Se demon" data-en="Watch the demo">Se demon</a>
+        <a class="btn btn-ghost" href="#kontakt" data-sv="Boka ett samtal" data-en="Book a call">Boka ett samtal</a>
+      </div>
+      <p class="fine" data-sv="Ingen ny utrustning. Vi sköter allt på distans." data-en="No new equipment. We handle everything remotely.">Ingen ny utrustning. Vi sköter allt på distans.</p>
+    </div>
+
+    <div class="box console" id="console" data-state="ring">
+      <div class="c-top">
+        <div class="c-status"><span class="pulse"></span><span id="cStatus"></span></div>
+        <button class="replay" id="replay" type="button" data-sv="Spela igen" data-en="Replay">Spela igen</button>
+      </div>
+      <div class="c-stage" aria-hidden="true">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></div>
+        <div class="wave" id="wave"></div>
+      </div>
+      <div class="c-chat" aria-live="polite">
+        <div class="msg in"><small data-sv="Kund" data-en="Customer">Kund</small><span data-sv="Hej, jag vill boka däckbyte." data-en="Hi, I'd like to book a tire change.">Hej, jag vill boka däckbyte.</span></div>
+        <div class="msg out"><small data-sv="Receptionist (digital assistent)" data-en="Receptionist (digital assistant)">Receptionist (digital assistent)</small><span data-sv="Hej! Du har ringt Uppsala Bilverkstad. Jag är en digital assistent. Vilken bil gäller det?" data-en="Hi! You've called Uppsala Auto Repair. I'm a digital assistant. Which car is it for?">Hej! Du har ringt Uppsala Bilverkstad. Jag är en digital assistent. Vilken bil gäller det?</span></div>
+        <div class="msg in"><small data-sv="Kund" data-en="Customer">Kund</small><span data-sv="En Volvo V70. Går det torsdag eftermiddag?" data-en="A Volvo V70. Is Thursday afternoon possible?">En Volvo V70. Går det torsdag eftermiddag?</span></div>
+        <div class="msg out"><small data-sv="Receptionist (digital assistent)" data-en="Receptionist (digital assistant)">Receptionist (digital assistent)</small><span data-sv="Ja, torsdag kl. 14.00 finns. Jag bokar in dig." data-en="Yes, Thursday at 2:00 pm is free. I'll book you in.">Ja, torsdag kl. 14.00 finns. Jag bokar in dig.</span></div>
+      </div>
+      <div class="owner" id="owner"><b data-sv="Skickat till ägaren" data-en="Sent to the owner">Skickat till ägaren</b><span data-sv="Ny bokning: däckbyte, Volvo V70, torsdag 14.00." data-en="New booking: tire change, Volvo V70, Thursday 2:00 pm.">Ny bokning: däckbyte, Volvo V70, torsdag 14.00.</span></div>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head">
+      <h2 data-sv="Så kommer du igång" data-en="How you get started">Så kommer du igång</h2>
+      <p data-sv="Du behöver inte installera något. Vi bygger och driver receptionisten åt dig." data-en="You don't need to install anything. We build and run the receptionist for you.">Du behöver inte installera något. Vi bygger och driver receptionisten åt dig.</p>
+    </div>
+    <ol class="steps" id="steps">
+      <li class="box"><div class="badge">1</div><h3 data-sv="Du berättar om verksamheten" data-en="You tell us about your business">Du berättar om verksamheten</h3><p data-sv="Öppettider, tjänster och hur bokningar ska gå till. Ett kort samtal räcker." data-en="Opening hours, services and how bookings should work. A short call is enough.">Öppettider, tjänster och hur bokningar ska gå till. Ett kort samtal räcker.</p></li>
+      <li class="box"><div class="badge">2</div><h3 data-sv="Vi ställer in receptionisten" data-en="We set up the receptionist">Vi ställer in receptionisten</h3><p data-sv="Den får dina uppgifter på svenska och vi går igenom hur den svarar tillsammans med dig innan den går live." data-en="It learns your details in Swedish, and we go through how it answers together with you before it goes live.">Den får dina uppgifter på svenska och du provar den själv på ditt eget nummer innan du bestämmer dig.</p></li>
+      <li class="box"><div class="badge">3</div><h3 data-sv="Samtalen blir besvarade" data-en="Every call gets answered">Samtalen blir besvarade</h3><p data-sv="Receptionisten svarar när du jobbar eller har stängt. Du får meddelanden och bokningar direkt, plus en enkel rapport." data-en="The receptionist answers while you work or when you're closed. You get messages and bookings right away, plus a simple report.">Receptionisten svarar när du jobbar eller har stängt. Du får meddelanden och bokningar direkt, plus en enkel rapport.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2 data-sv="Det här gör receptionisten" data-en="What the receptionist does">Det här gör receptionisten</h2>
+      <p data-sv="Samma arbete som en receptionist vid telefonen, men den är alltid på plats." data-en="The same work as a receptionist at the phone, but always at the desk.">Samma arbete som en receptionist vid telefonen, men den är alltid på plats.</p>
+    </div>
+    <div class="bento">
+      <div class="box s4 accent"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3 data-sv="Svarar dygnet runt" data-en="Answers around the clock">Svarar dygnet runt</h3><p data-sv="På naturlig svenska, även när du har stängt eller är mitt i ett jobb." data-en="In natural Swedish, even when you're closed or in the middle of a job.">På naturlig svenska, även när du har stängt eller är mitt i ett jobb.</p></div>
+      <div class="box s2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3 data-sv="Svarar på frågor" data-en="Answers questions">Svarar på frågor</h3><p data-sv="Om tjänster, öppettider och hur du jobbar." data-en="About services, opening hours and how you work.">Om tjänster, öppettider och hur du jobbar.</p></div>
+      <div class="box s2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></div><h3 data-sv="Bokar tider" data-en="Books appointments">Bokar tider</h3><p data-sv="Kollar vad som är ledigt och lägger in bokningen." data-en="Checks what's free and puts the booking in.">Kollar vad som är ledigt och lägger in bokningen.</p></div>
+      <div class="box s2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 8 9 6 9-6"/></svg></div><h3 data-sv="Tar emot meddelanden" data-en="Takes messages">Tar emot meddelanden</h3><p data-sv="Namn, nummer och vad det gäller skickas direkt till dig." data-en="Name, number and what it's about go straight to you.">Namn, nummer och vad det gäller skickas direkt till dig.</p></div>
+      <div class="box s2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><h3 data-sv="Kopplar över till dig" data-en="Transfers to you">Kopplar över till dig</h3><p data-sv="Behöver samtalet en människa är du med direkt." data-en="If a call needs a person, you're connected right away.">Behöver samtalet en människa är du med direkt.</p></div>
+      <div class="box s6 row"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><div><h3 data-sv="Samtalslista och rapport" data-en="Call list and report">Samtalslista och rapport</h3><p data-sv="Se vilka som ringt, vad de ville och vad som bokats." data-en="See who called, what they wanted and what got booked.">Se vilka som ringt, vad de ville och vad som bokats.</p></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="trades">
+      <div class="box lead-box"><h2 data-sv="Byggd för företag där telefonen ringer medan du jobbar" data-en="Built for businesses where the phone rings while you work">Byggd för företag där telefonen ringer medan du jobbar</h2></div>
+      <div class="box small trade" data-sv="Bilverkstäder" data-en="Auto repair shops">Bilverkstäder</div>
+      <div class="box small trade" data-sv="Rörmokare och VVS" data-en="Plumbers and heating">Rörmokare och VVS</div>
+      <div class="box small trade" data-sv="Elektriker" data-en="Electricians">Elektriker</div>
+      <div class="box small trade" data-sv="Frisörer och salonger" data-en="Hairdressers and salons">Frisörer och salonger</div>
+      <div class="box small trade" data-sv="Redovisningsbyråer" data-en="Accounting firms">Redovisningsbyråer</div>
+      <div class="box small trade" data-sv="Tandkliniker" data-en="Dental clinics">Tandkliniker</div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="demo">
+      <div class="box num">
+        <h2 data-sv="Se hur det låter" data-en="See how it sounds">Se hur det låter</h2>
+        <p data-sv="Titta på en inspelad demo av ett samtal, från första signalen till färdig bokning." data-en="Watch a recorded demo of a call, from the first ring to a finished booking.">Titta på en inspelad demo av ett riktigt samtal, från första signalen till färdig bokning.</p>
+        <div class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
+      </div>
+      <div class="box vbox"><div class="video" id="videoBox"><span>Demovideo läggs in här</span></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="offer">
+      <div class="box promo">
+        <h2 data-sv="Så får du ett förslag" data-en="How you get a proposal">Så får du ett förslag</h2>
+        <p data-sv="Vi pratar i tio minuter om hur din verksamhet fungerar och vilka samtal du missar. Sedan får du ett konkret förslag med pris, så du vet exakt vad du får." data-en="We talk for ten minutes about how your business works and which calls you miss. Then you get a concrete proposal with a price, so you know exactly what you get.">Vi pratar i tio minuter om hur din verksamhet fungerar och vilka samtal du missar. Sedan får du ett konkret förslag med pris, så du vet exakt vad du får.</p>
+      </div>
+      <div class="faq">
+        <details><summary data-sv="Vill mina kunder prata med en AI?" data-en="Will my customers want to talk to an AI?">Vill mina kunder prata med en AI?</summary><p data-sv="Receptionisten presenterar sig som digital assistent, pratar naturlig svenska och kopplar över till dig när det behövs. Vi går igenom hur den svarar tillsammans med dig innan den går live." data-en="The receptionist introduces itself as a digital assistant, speaks natural Swedish and transfers to you when needed. We go through how it answers together with you before it goes live.">Receptionisten presenterar sig som digital assistent, pratar naturlig svenska och kopplar över till dig när det behövs. Vi provar den tillsammans med dig innan den går live.</p></details>
+        <details><summary data-sv="Behöver jag köpa utrustning?" data-en="Do I need to buy equipment?">Behöver jag köpa utrustning?</summary><p data-sv="Nej. Allt körs i molnet. Du behöver bara ett befintligt företagsnummer eller ett virtuellt nummer. Vi sköter installationen på distans." data-en="No. Everything runs in the cloud. You only need an existing business number or a virtual number. We handle the setup remotely.">Nej. Allt körs i molnet. Du behöver bara ett befintligt företagsnummer eller ett virtuellt nummer. Vi sköter installationen på distans.</p></details>
+        <details><summary data-sv="Hur snabbt kommer den igång?" data-en="How fast can it start?">Hur snabbt kommer den igång?</summary><p data-sv="En enkel receptionist är ofta igång på några dagar. Med bokning mot kalender och andra kopplingar tar det en till två veckor." data-en="A simple receptionist is often running in a few days. With calendar booking and other integrations it takes one to two weeks.">En enkel receptionist är ofta igång på några dagar. Med bokning mot kalender och andra kopplingar tar det en till två veckor.</p></details>
+        <details><summary data-sv="Hur hanteras samtal och kunduppgifter?" data-en="How are calls and customer data handled?">Hur hanteras samtal och kunduppgifter?</summary><p data-sv="Det går vi igenom innan du går live: vad som sparas, hur länge och hur det följer GDPR." data-en="We go through this before you go live: what is stored, for how long, and how it complies with GDPR.">Det går vi igenom innan du går live: vad som sparas, hur länge och hur det följer GDPR.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section id="kontakt">
+    <div class="box formbox">
+      <div>
+        <h2 data-sv="Boka ett samtal" data-en="Book a call">Boka ett samtal</h2>
+        <p class="sub" data-sv="Fyll i uppgifterna så hör vi av oss. Ett samtal på tio minuter räcker för att komma igång." data-en="Fill in your details and we'll get back to you. A ten-minute call is enough to get started.">Fyll i uppgifterna så hör vi av oss. Ett samtal på tio minuter räcker för att komma igång.</p>
+      </div>
+      <form id="leadForm" novalidate>
+        <label><span data-sv="Företagsnamn" data-en="Business name">Företagsnamn</span><input name="business" required autocomplete="organization"></label>
+        <label><span data-sv="Ditt namn" data-en="Your name">Ditt namn</span><input name="name" required autocomplete="name"></label>
+        <label><span data-sv="Telefonnummer" data-en="Phone number">Telefonnummer</span><input name="phone" type="tel" required autocomplete="tel"></label>
+        <label><span data-sv="Bransch" data-en="Industry">Bransch</span>
+          <select name="type">
+            <option data-sv="Bilverkstad" data-en="Auto repair">Bilverkstad</option>
+            <option data-sv="Rörmokare / VVS" data-en="Plumbing / heating">Rörmokare / VVS</option>
+            <option data-sv="Elektriker" data-en="Electrician">Elektriker</option>
+            <option data-sv="Frisör / salong" data-en="Hair / salon">Frisör / salong</option>
+            <option data-sv="Redovisning" data-en="Accounting">Redovisning</option>
+            <option data-sv="Tandklinik" data-en="Dental clinic">Tandklinik</option>
+            <option data-sv="Annat" data-en="Other">Annat</option>
+          </select></label>
+        <label class="full"><span data-sv="Något vi bör veta (valfritt)" data-en="Anything we should know (optional)">Något vi bör veta (valfritt)</span><textarea name="note"></textarea></label>
+        <div class="full"><button class="btn btn-primary" type="submit" data-sv="Skicka förfrågan" data-en="Send request">Skicka förfrågan</button></div>
+        <p class="status full" id="formStatus" role="status"></p>
+      </form>
+    </div>
+  </section>
+</div>
+
+<footer><div class="wrap"><span class="brand">Alltid Svar</span> &copy; 2026</div></footer>
+
+<script>
+/* ===== Edit these before publishing ===== */
+const CONFIG = {
+  BRAND: "Alltid Svar",          // brand name (placeholder, change when decided)
+  EMAIL: "",                     // address that receives form requests
+  VIDEO_URL: ""                  // e.g. "demo-sv.mp4" (leave empty to show the placeholder)
+};
+/* ======================================== */
+let lang = "sv", cstate = "ring";
+const T = {
+  sv:{ring:"Inkommande samtal 18:42, ingen svarar",live:"Receptionisten svarar",done:"Samtalet klart, bokning skickad",ok:"Ditt e-postprogram öppnas med förfrågan. Skicka den därifrån.",missing:"Fyll i företagsnamn, namn och telefonnummer.",noemail:"Mottagaradressen är inte inställd än.",subj:"Förfrågan om samtal",vid:"Demovideo läggs in här"},
+  en:{ring:"Incoming call 18:42, nobody answers",live:"The receptionist answers",done:"Call finished, booking sent",ok:"Your email app opens with the request. Send it from there.",missing:"Please fill in business name, your name and phone number.",noemail:"The receiving email address is not set yet.",subj:"Call request",vid:"Demo video goes here"}
+};
+const con=document.getElementById("console");
+function setState(s){ cstate=s; con.dataset.state=s; document.getElementById("cStatus").textContent=T[lang][s]; }
+function apply(l){
+  lang=l; document.documentElement.lang=l;
+  document.querySelectorAll("[data-sv]").forEach(el=>{ el.textContent=el.dataset[l]; });
+  document.querySelectorAll("[data-set-lang]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.setLang===l));
+  document.querySelectorAll(".brand").forEach(el=>el.textContent=CONFIG.BRAND);
+  document.title=CONFIG.BRAND+(l==="sv"?": AI-receptionist för företag":": AI receptionist for businesses");
+  setVideo(); setState(cstate);
+}
+function setVideo(){
+  const box=document.getElementById("videoBox");
+  if(CONFIG.VIDEO_URL){ if(!box.querySelector("video")) box.innerHTML='<video controls preload="metadata" src="'+CONFIG.VIDEO_URL+'"></video>'; }
+  else box.innerHTML='<span>'+T[lang].vid+'</span>';
+}
+/* waveform bars */
+const wave=document.getElementById("wave");
+for(let i=0;i<42;i++){ const b=document.createElement("i"); b.style.setProperty("--h",(14+Math.abs(Math.sin(i*1.7))*38)+"px"); b.style.setProperty("--d",(0.5+(i%7)*0.13)+"s"); b.style.setProperty("--o",(-(i%9)*0.11)+"s"); wave.appendChild(b); }
+/* call sequence */
+const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const msgs=[...document.querySelectorAll(".msg")], owner=document.getElementById("owner");
+let timers=[];
+function reset(){ timers.forEach(clearTimeout); timers=[]; msgs.forEach(m=>m.classList.remove("show")); owner.classList.remove("show"); setState("ring"); }
+function play(){
+  reset();
+  if(reduce){ msgs.forEach(m=>m.classList.add("show")); owner.classList.add("show"); setState("done"); return; }
+  const at=(ms,fn)=>timers.push(setTimeout(fn,ms));
+  at(2400,()=>setState("live"));
+  at(2900,()=>msgs[0].classList.add("show"));
+  at(4300,()=>msgs[1].classList.add("show"));
+  at(6200,()=>msgs[2].classList.add("show"));
+  at(7600,()=>msgs[3].classList.add("show"));
+  at(9200,()=>{ owner.classList.add("show"); setState("done"); });
+}
+document.getElementById("replay").addEventListener("click",play);
+/* steps connector draws once when visible */
+const steps=document.getElementById("steps");
+if("IntersectionObserver" in window){ new IntersectionObserver((es,o)=>{ es.forEach(e=>{ if(e.isIntersecting){ steps.classList.add("in-view"); o.disconnect(); } }); },{threshold:.4}).observe(steps); } else steps.classList.add("in-view");
+document.querySelectorAll("[data-set-lang]").forEach(b=>b.addEventListener("click",()=>apply(b.dataset.setLang)));
+document.getElementById("leadForm").addEventListener("submit",e=>{
+  e.preventDefault(); const f=e.target, s=document.getElementById("formStatus"), v=n=>f.elements[n].value.trim();
+  if(!v("business")||!v("name")||!v("phone")){ s.textContent=T[lang].missing; return; }
+  if(!CONFIG.EMAIL){ s.textContent=T[lang].noemail; return; }
+  const body=["Företag / Business: "+v("business"),"Namn / Name: "+v("name"),"Telefon / Phone: "+v("phone"),"Bransch / Industry: "+f.elements.type.value,"Notering / Note: "+v("note")].join("\n");
+  window.location.href="mailto:"+CONFIG.EMAIL+"?subject="+encodeURIComponent(T[lang].subj)+"&body="+encodeURIComponent(body);
+  s.textContent=T[lang].ok;
+});
+apply("sv"); play();
+</script>
+</body>
+</html>
