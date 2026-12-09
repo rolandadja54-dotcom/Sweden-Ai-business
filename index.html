@@ -204,17 +204,17 @@ footer{padding:30px 0 40px;border-top:1px solid var(--line);color:var(--steel);f
 
 <div class="bar">
   <div class="wrap bar-in">
-    <a class="logo" href="#top" aria-label="Start">
+    <a class="logo" href="#top" aria-label="Start" data-al-sv="Startsida" data-al-en="Home">
       <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 10v4"/></svg></span>
       <span class="brand brand-name">Alltid Svar</span>
     </a>
-    <nav class="nav-links" aria-label="Huvudmeny">
+    <nav class="nav-links" aria-label="Huvudmeny" data-al-sv="Huvudmeny" data-al-en="Main menu">
       <a href="#sa-funkar-det" data-sv="Så funkar det" data-en="How it works">Så funkar det</a>
       <a href="#demo" data-sv="Demo" data-en="Demo">Demo</a>
       <a href="#fragor" data-sv="Vanliga frågor" data-en="FAQ">Vanliga frågor</a>
     </nav>
     <div class="bar-right">
-      <div class="lang" role="group" aria-label="Språk / Language">
+      <div class="lang" role="group" aria-label="Språk" data-al-sv="Språk" data-al-en="Language">
         <button type="button" data-set-lang="sv" aria-pressed="true">SV</button>
         <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
       </div>
@@ -397,6 +397,7 @@ footer{padding:30px 0 40px;border-top:1px solid var(--line);color:var(--steel);f
             <option data-sv="Annat" data-en="Other">Annat</option>
           </select></label>
         <label class="full"><span data-sv="Något vi bör veta (valfritt)" data-en="Anything we should know (optional)">Något vi bör veta (valfritt)</span><textarea name="note"></textarea></label>
+        <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
         <div class="full"><button class="btn btn-primary" type="submit" data-sv="Skicka förfrågan" data-en="Send request">Skicka förfrågan</button></div>
         <p class="formstatus full" id="formStatus" role="status"></p>
       </form>
@@ -411,8 +412,8 @@ footer{padding:30px 0 40px;border-top:1px solid var(--line);color:var(--steel);f
 /* ===== Edit these before publishing ===== */
 const CONFIG = {
   BRAND: "Alltid Svar",          // brand name (placeholder, change when decided)
-  EMAIL: "AlltidSvar@shop.se",   // address that receives form requests (backup if no key below)
-  WEB3FORMS_KEY: "",             // free key from web3forms.com: sends each request to EMAIL as a structured message
+  EMAIL: "AlltidSvar@shop.se",   // not used for sending any more; the key below decides where requests are delivered
+  WEB3FORMS_KEY: "",             // paste your free access key from web3forms.com here. Requests then arrive in your inbox automatically
   VIDEO_SV: "demo-sv.mp4",       // Swedish video (shown on the Swedish page)
   VIDEO_EN: "demo-en-v2.mp4",    // English video (shown on the English page)
   FORM_ENDPOINT: ""              // optional: a Formspree address, so requests arrive by email without opening the visitor's mail app
@@ -420,8 +421,8 @@ const CONFIG = {
 /* ======================================== */
 let lang = "sv", cstate = "ring";
 const T = {
-  sv:{ring:"Inkommande samtal 18:42, ingen svarar",live:"Receptionisten svarar",done:"Samtalet klart, bokning skickad",ok:"Ditt e-postprogram öppnas med förfrågan. Skicka den därifrån.",missing:"Fyll i företagsnamn, ditt namn och telefonnummer eller e-post.",sent:"Tack! Vi hör av oss snart.",fail:"Något gick fel. Försök igen eller mejla oss direkt.",noemail:"Mottagaradressen är inte inställd än.",subj:"Förfrågan om samtal",vid:"Demovideo läggs in här",verr:"Videon kunde inte laddas."},
-  en:{ring:"Incoming call 18:42, nobody answers",live:"The receptionist answers",done:"Call finished, booking sent",ok:"Your email app opens with the request. Send it from there.",missing:"Please fill in business name, your name and a phone number or email.",sent:"Thank you! We will be in touch soon.",fail:"Something went wrong. Please try again or email us directly.",noemail:"The receiving email address is not set yet.",subj:"Call request",vid:"Demo video goes here",verr:"The video could not be loaded."}
+  sv:{ring:"Inkommande samtal 18:42, ingen svarar",live:"Receptionisten svarar",done:"Samtalet klart, bokning skickad",ok:"Ditt e-postprogram öppnas med förfrågan. Skicka den därifrån.",missing:"Fyll i företagsnamn, ditt namn och telefonnummer eller e-post.",sent:"Tack! Vi hör av oss snart.",fail:"Något gick fel. Försök igen om en stund.",noemail:"Mottagaradressen är inte inställd än.",subj:"Förfrågan om samtal",vid:"Demovideo läggs in här",verr:"Videon kunde inte laddas.",sending:"Skickar...",notset:"Formuläret är inte uppkopplat än. Försök igen senare."},
+  en:{ring:"Incoming call 18:42, nobody answers",live:"The receptionist answers",done:"Call finished, booking sent",ok:"Your email app opens with the request. Send it from there.",missing:"Please fill in business name, your name and a phone number or email.",sent:"Thank you! We will be in touch soon.",fail:"Something went wrong. Please try again in a moment.",noemail:"The receiving email address is not set yet.",subj:"Call request",vid:"Demo video goes here",verr:"The video could not be loaded.",sending:"Sending...",notset:"The form is not connected yet. Please try again later."}
 };
 const con=document.getElementById("console");
 function setState(s){ cstate=s; con.dataset.state=s; document.getElementById("cStatus").textContent=T[lang][s]; }
@@ -431,6 +432,8 @@ function apply(l){
   document.querySelectorAll("[data-set-lang]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.setLang===l));
   document.querySelectorAll(".brand").forEach(el=>el.textContent=CONFIG.BRAND);
   document.title=CONFIG.BRAND+(l==="sv"?": AI-receptionist för företag":": AI receptionist for businesses");
+  document.querySelectorAll("[data-al-sv]").forEach(el=>el.setAttribute("aria-label",el.getAttribute("data-al-"+l)));
+  document.getElementById("formStatus").textContent="";
   setVideo(); setState(cstate);
 }
 function setVideo(){
@@ -466,29 +469,22 @@ function play(){
 document.getElementById("replay").addEventListener("click",play);
 document.querySelectorAll("[data-set-lang]").forEach(b=>b.addEventListener("click",()=>apply(b.dataset.setLang)));
 document.getElementById("leadForm").addEventListener("submit",async e=>{
-  e.preventDefault(); const f=e.target,s=document.getElementById("formStatus"),v=n=>f.elements[n].value.trim();
+  e.preventDefault();
+  const f=e.target, s=document.getElementById("formStatus"), btn=f.querySelector('button[type="submit"]'), v=n=>f.elements[n].value.trim();
   if(!v("business")||!v("name")||(!v("phone")&&!v("email"))){ s.textContent=T[lang].missing; return; }
-  const data={business:v("business"),name:v("name"),phone:v("phone"),email:v("email"),industry:f.elements.type.value,note:v("note"),language:lang};
-  if(CONFIG.WEB3FORMS_KEY){
-    const msg=["Ny förfrågan / New request","","Företag / Business: "+data.business,"Namn / Name: "+data.name,"Telefon / Phone: "+(data.phone||"-"),"E-post / Email: "+(data.email||"-"),"Bransch / Industry: "+data.industry,"Språk / Language: "+data.language,"","Notering / Note:",data.note||"-"].join("\n");
-    try{
-      const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({access_key:CONFIG.WEB3FORMS_KEY,subject:"Ny förfrågan: "+data.business,from_name:CONFIG.BRAND,replyto:data.email||undefined,message:msg,business:data.business,name:data.name,phone:data.phone,email:data.email,industry:data.industry,language:data.language,note:data.note})});
-      const j=await r.json();
-      if(r.ok&&j.success){ s.textContent=T[lang].sent; f.reset(); } else s.textContent=T[lang].fail;
-    }catch(err){ s.textContent=T[lang].fail; }
-    return;
-  }
-  if(CONFIG.FORM_ENDPOINT){
-    try{
-      const r=await fetch(CONFIG.FORM_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(data)});
-      if(r.ok){ s.textContent=T[lang].sent; f.reset(); } else s.textContent=T[lang].fail;
-    }catch(err){ s.textContent=T[lang].fail; }
-    return;
-  }
-  if(!CONFIG.EMAIL){ s.textContent=T[lang].noemail; return; }
-  const body=["Företag / Business: "+data.business,"Namn / Name: "+data.name,"Telefon / Phone: "+data.phone,"E-post / Email: "+data.email,"Bransch / Industry: "+data.industry,"Notering / Note: "+data.note].join("\n");
-  window.location.href="mailto:"+CONFIG.EMAIL+"?subject="+encodeURIComponent(T[lang].subj)+"&body="+encodeURIComponent(body);
-  s.textContent=T[lang].ok;
+  if(f.elements.botcheck.checked) return;
+  const opt=f.elements.type.options[f.elements.type.selectedIndex];
+  const data={business:v("business"),name:v("name"),phone:v("phone"),email:v("email"),industry:opt.dataset.en,note:v("note"),language:lang==="sv"?"Swedish":"English"};
+  const url=CONFIG.WEB3FORMS_KEY?"https://api.web3forms.com/submit":CONFIG.FORM_ENDPOINT;
+  if(!url){ s.textContent=T[lang].notset; return; }
+  const payload=CONFIG.WEB3FORMS_KEY?Object.assign({access_key:CONFIG.WEB3FORMS_KEY,subject:"New call request: "+data.business,from_name:CONFIG.BRAND,replyto:data.email||undefined},data):data;
+  btn.disabled=true; s.textContent=T[lang].sending;
+  try{
+    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.success!==false){ s.textContent=T[lang].sent; f.reset(); } else s.textContent=T[lang].fail;
+  }catch(err){ s.textContent=T[lang].fail; }
+  btn.disabled=false;
 });
 apply("sv"); play();
 </script>
