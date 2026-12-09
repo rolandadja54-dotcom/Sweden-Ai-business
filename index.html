@@ -307,8 +307,9 @@ footer{padding:36px 0 44px;color:var(--muted);font-size:.9rem}
       <form id="leadForm" novalidate>
         <label><span data-sv="Företagsnamn" data-en="Business name">Företagsnamn</span><input name="business" required autocomplete="organization"></label>
         <label><span data-sv="Ditt namn" data-en="Your name">Ditt namn</span><input name="name" required autocomplete="name"></label>
-        <label><span data-sv="Telefonnummer" data-en="Phone number">Telefonnummer</span><input name="phone" type="tel" required autocomplete="tel"></label>
-        <label><span data-sv="Bransch" data-en="Industry">Bransch</span>
+        <label><span data-sv="Telefonnummer" data-en="Phone number">Telefonnummer</span><input name="phone" type="tel" autocomplete="tel"></label>
+        <label><span data-sv="E-post" data-en="Email">E-post</span><input name="email" type="email" autocomplete="email"></label>
+        <label class="full"><span data-sv="Bransch" data-en="Industry">Bransch</span>
           <select name="type">
             <option data-sv="Bilverkstad" data-en="Auto repair">Bilverkstad</option>
             <option data-sv="Rörmokare / VVS" data-en="Plumbing / heating">Rörmokare / VVS</option>
@@ -332,14 +333,17 @@ footer{padding:36px 0 44px;color:var(--muted);font-size:.9rem}
 /* ===== Edit these before publishing ===== */
 const CONFIG = {
   BRAND: "Alltid Svar",          // brand name (placeholder, change when decided)
-  EMAIL: "",                     // address that receives form requests
-  VIDEO_URL: "demo-sv.mp4"                  // e.g. "demo-sv.mp4" (leave empty to show the placeholder)
+  EMAIL: "AlltidSvar@shop.se",   // address that receives form requests (backup if no key below)
+  WEB3FORMS_KEY: "c98f1113-9396-4522-9d91-40339ceae61b",             // free key from web3forms.com: sends each request to EMAIL as a structured message
+  VIDEO_SV: "demo-sv.mp4",       // Swedish video (shown on the Swedish page)
+  VIDEO_EN: "demo-en.mp4",       // English video (shown on the English page)
+  FORM_ENDPOINT: ""              // optional: a Formspree address, so requests arrive by email without opening the visitor's mail app
 };
 /* ======================================== */
 let lang = "sv", cstate = "ring";
 const T = {
-  sv:{ring:"Inkommande samtal 18:42, ingen svarar",live:"Receptionisten svarar",done:"Samtalet klart, bokning skickad",ok:"Ditt e-postprogram öppnas med förfrågan. Skicka den därifrån.",missing:"Fyll i företagsnamn, namn och telefonnummer.",noemail:"Mottagaradressen är inte inställd än.",subj:"Förfrågan om samtal",vid:"Demovideo läggs in här"},
-  en:{ring:"Incoming call 18:42, nobody answers",live:"The receptionist answers",done:"Call finished, booking sent",ok:"Your email app opens with the request. Send it from there.",missing:"Please fill in business name, your name and phone number.",noemail:"The receiving email address is not set yet.",subj:"Call request",vid:"Demo video goes here"}
+  sv:{ring:"Inkommande samtal 18:42, ingen svarar",live:"Receptionisten svarar",done:"Samtalet klart, bokning skickad",ok:"Ditt e-postprogram öppnas med förfrågan. Skicka den därifrån.",missing:"Fyll i företagsnamn, ditt namn och telefonnummer eller e-post.",sent:"Tack! Vi hör av oss snart.",fail:"Något gick fel. Försök igen eller mejla oss direkt.",noemail:"Mottagaradressen är inte inställd än.",subj:"Förfrågan om samtal",vid:"Demovideo läggs in här",verr:"Videon kunde inte laddas."},
+  en:{ring:"Incoming call 18:42, nobody answers",live:"The receptionist answers",done:"Call finished, booking sent",ok:"Your email app opens with the request. Send it from there.",missing:"Please fill in business name, your name and a phone number or email.",sent:"Thank you! We will be in touch soon.",fail:"Something went wrong. Please try again or email us directly.",noemail:"The receiving email address is not set yet.",subj:"Call request",vid:"Demo video goes here",verr:"The video could not be loaded."}
 };
 const con=document.getElementById("console");
 function setState(s){ cstate=s; con.dataset.state=s; document.getElementById("cStatus").textContent=T[lang][s]; }
@@ -353,8 +357,14 @@ function apply(l){
 }
 function setVideo(){
   const box=document.getElementById("videoBox");
-  if(CONFIG.VIDEO_URL){ if(!box.querySelector("video")) box.innerHTML='<video controls preload="metadata" src="'+CONFIG.VIDEO_URL+'"></video>'; }
-  else box.innerHTML='<span>'+T[lang].vid+'</span>';
+  const url=lang==="sv"?CONFIG.VIDEO_SV:CONFIG.VIDEO_EN;
+  if(!url){ box.innerHTML='<span>'+T[lang].vid+'</span>'; return; }
+  const old=box.querySelector("video");
+  if(old && old.getAttribute("src")===url) return;
+  const v=document.createElement("video");
+  v.controls=true; v.playsInline=true; v.preload="metadata"; v.src=url;
+  v.addEventListener("error",()=>{ box.innerHTML='<span>'+T[lang].verr+'</span>'; });
+  box.innerHTML=""; box.appendChild(v);
 }
 /* waveform bars */
 const wave=document.getElementById("wave");
@@ -380,11 +390,28 @@ document.getElementById("replay").addEventListener("click",play);
 const steps=document.getElementById("steps");
 if("IntersectionObserver" in window){ new IntersectionObserver((es,o)=>{ es.forEach(e=>{ if(e.isIntersecting){ steps.classList.add("in-view"); o.disconnect(); } }); },{threshold:.4}).observe(steps); } else steps.classList.add("in-view");
 document.querySelectorAll("[data-set-lang]").forEach(b=>b.addEventListener("click",()=>apply(b.dataset.setLang)));
-document.getElementById("leadForm").addEventListener("submit",e=>{
-  e.preventDefault(); const f=e.target, s=document.getElementById("formStatus"), v=n=>f.elements[n].value.trim();
-  if(!v("business")||!v("name")||!v("phone")){ s.textContent=T[lang].missing; return; }
+document.getElementById("leadForm").addEventListener("submit",async e=>{
+  e.preventDefault(); const f=e.target,s=document.getElementById("formStatus"),v=n=>f.elements[n].value.trim();
+  if(!v("business")||!v("name")||(!v("phone")&&!v("email"))){ s.textContent=T[lang].missing; return; }
+  const data={business:v("business"),name:v("name"),phone:v("phone"),email:v("email"),industry:f.elements.type.value,note:v("note"),language:lang};
+  if(CONFIG.WEB3FORMS_KEY){
+    const msg=["Ny förfrågan / New request","","Företag / Business: "+data.business,"Namn / Name: "+data.name,"Telefon / Phone: "+(data.phone||"-"),"E-post / Email: "+(data.email||"-"),"Bransch / Industry: "+data.industry,"Språk / Language: "+data.language,"","Notering / Note:",data.note||"-"].join("\n");
+    try{
+      const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({access_key:CONFIG.WEB3FORMS_KEY,subject:"Ny förfrågan: "+data.business,from_name:CONFIG.BRAND,replyto:data.email||undefined,message:msg,business:data.business,name:data.name,phone:data.phone,email:data.email,industry:data.industry,language:data.language,note:data.note})});
+      const j=await r.json();
+      if(r.ok&&j.success){ s.textContent=T[lang].sent; f.reset(); } else s.textContent=T[lang].fail;
+    }catch(err){ s.textContent=T[lang].fail; }
+    return;
+  }
+  if(CONFIG.FORM_ENDPOINT){
+    try{
+      const r=await fetch(CONFIG.FORM_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(data)});
+      if(r.ok){ s.textContent=T[lang].sent; f.reset(); } else s.textContent=T[lang].fail;
+    }catch(err){ s.textContent=T[lang].fail; }
+    return;
+  }
   if(!CONFIG.EMAIL){ s.textContent=T[lang].noemail; return; }
-  const body=["Företag / Business: "+v("business"),"Namn / Name: "+v("name"),"Telefon / Phone: "+v("phone"),"Bransch / Industry: "+f.elements.type.value,"Notering / Note: "+v("note")].join("\n");
+  const body=["Företag / Business: "+data.business,"Namn / Name: "+data.name,"Telefon / Phone: "+data.phone,"E-post / Email: "+data.email,"Bransch / Industry: "+data.industry,"Notering / Note: "+data.note].join("\n");
   window.location.href="mailto:"+CONFIG.EMAIL+"?subject="+encodeURIComponent(T[lang].subj)+"&body="+encodeURIComponent(body);
   s.textContent=T[lang].ok;
 });
